@@ -131,6 +131,53 @@ public class Solution {
         }
         return paths;
     }
+    float ethicalTrim(SolutionObject sol, float bestScore) {
+        float newScore;
+        ArrayList<Integer> problemRouters = new ArrayList<>();
+
+        // Pass 1: revert bought routers back to original
+        for (int idx = 0; idx < sol.bandwidths.size(); idx++) {
+            // Skip nodes we never bought units for (this also skips the ISP)
+            if (sol.bandwidths.get(idx) <= this.bandwidths.get(idx)) {
+                continue;
+            }
+            int oldBW = sol.bandwidths.get(idx);
+            sol.bandwidths.set(idx, this.bandwidths.get(idx));
+            newScore = ethicalScore(sol);
+            if (newScore < bestScore) {
+                // this router needs extra units so put them back
+                sol.bandwidths.set(idx, oldBW);
+                problemRouters.add(idx);
+            } else {
+                // Same or better with fewer units, so keep the lower bandwidth
+                bestScore = newScore;
+            }
+        }
+
+        // Pass 2: binary search each problem router for the fewest units that keep the score
+        for (int router : problemRouters) {
+            int low = this.bandwidths.get(router) + 1;   // lowest value worth trying (original was too low)
+            int high = sol.bandwidths.get(router);       // current value, known to work
+            while (low < high) {
+                int mid = (low + high) / 2;
+                sol.bandwidths.set(router, mid);
+                float midScore = ethicalScore(sol);
+                if (midScore >= bestScore) {
+                    // mid still works, so the answer is mid or lower
+                    bestScore = midScore;
+                    high = mid;
+                } else {
+                    // mid is too low, so the answer is above it
+                    low = mid + 1;
+                }
+            }
+            // high is always the lowest value we know works
+            sol.bandwidths.set(router, high);
+
+        }
+        return bestScore;
+    }
+
 
     float trim(SolutionObject sol, float bestScore) {
         float newScore;
@@ -204,7 +251,7 @@ public class Solution {
         }
         else{
             sol.bandwidths = bandwidthBuy;
-            trim(sol,newScore);
+            ethicalTrim(sol,newScore);
         }
 
         /* TODO:Your solution goes here */
