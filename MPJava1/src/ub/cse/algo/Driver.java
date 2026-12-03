@@ -12,7 +12,7 @@ import java.util.HashMap;
 public class Driver { // testing in process! 
 
     private static String filename;
-    private static int problem = 3;
+    private static int problem = 5;
 
     public static void main(String[] args) {
         if (args.length != 1) {

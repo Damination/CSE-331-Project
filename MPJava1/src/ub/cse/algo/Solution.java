@@ -30,6 +30,29 @@ public class Solution {
         return Revenue.revenue(info,sol, delays, true, true, !this.bandwidths.equals(sol.bandwidths));
     }
 
+    float ethicalScore(SolutionObject sol){
+        HashMap<Integer,Integer>  delays = Simulator.run(graph, clients, sol);
+        float cost = 0;
+        for (int idx = 0; idx < sol.bandwidths.size(); idx++) {
+            int diff = sol.bandwidths.get(idx) - this.bandwidths.get(idx);
+            if (diff > 0) {
+                cost += diff * info.costBandwidth;
+            }
+        }
+        // any late clients means no payments so just return -cost
+        for (Client client : clients) {
+            if (delays.get(client.id) > client.alpha * info.shortestDelays.get(client.id)) {
+                return -cost;
+            }
+        }
+        // since everyone gets packets in time, add up client payments.
+        float total = 0;
+        for (Client client : clients) {
+            total += client.payment;
+        }
+        return total - cost;
+    }
+
     int [] getLoad (HashMap<Integer, ArrayList<Integer>> paths){
         int [] load = new int[graph.size()];
         for(ArrayList<Integer> path : paths.values()){
@@ -171,10 +194,10 @@ public class Solution {
         ArrayList<Integer> bandwidthBuy = buyEverything(load);
 
         sol.bandwidths = bandwidthCopy;
-        float origScore = score(sol);
+        float origScore = ethicalScore(sol);
 
         sol.bandwidths = bandwidthBuy;
-        float newScore = score(sol);
+        float newScore = ethicalScore(sol);
 
         if (origScore > newScore){
             sol.bandwidths = bandwidthCopy;
